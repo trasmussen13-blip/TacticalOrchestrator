@@ -1,0 +1,6 @@
+*.pbo
+*.bisign
+*.bikey
+*.bak
+Thumbs.db
+.DS_Store
