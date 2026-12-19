@@ -1,0 +1,13 @@
+{
+  "name": "tac-command-board",
+  "version": "0.1.0",
+  "description": "External Zeus Tactical Command Board for Arma 3",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

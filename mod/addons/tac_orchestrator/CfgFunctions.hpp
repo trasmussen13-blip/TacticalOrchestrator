@@ -20,6 +20,7 @@ class CfgFunctions {
             class doctrineFires {};
             class doctrineQRF {};
             class doctrineFallback {};
+            class doctrineDefenseInDepth {};
         };
         class zeus {
             file = "\tac_orchestrator\functions\zeus";
@@ -28,6 +29,8 @@ class CfgFunctions {
             class execQRFOrder {};
             class execFiresOrder {};
             class execSectorOrder {};
+            class initWebBridge {};
+            class clientHttpSync {};
         };
     };
 };

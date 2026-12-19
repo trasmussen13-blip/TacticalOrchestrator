@@ -40,13 +40,13 @@ if (!isNil "zen_dialog_fnc_create") then {
             private _fireIndex = (missionNamespace getVariable ["TAC_FireSupportTargets", []]) findIf {
                 format ["Fires %1: %2", _forEachIndex + 1, mapGridPosition (_x select 1)] isEqualTo _fireName
             };
-            if (_fireIndex >= 0) then {[_fireIndex, parseNumber _rounds] call TAC_fnc_execFiresOrder};
+            if (_fireIndex >= 0) then {[ _fireIndex, objNull, parseNumber _rounds] call TAC_fnc_execFiresOrder};
 
             private _pos = if (_grid isEqualTo "") then {[]} else {[_grid] call BIS_fnc_gridToPos};
             if (_sectorAction isEqualTo "FALLBACK") then {
-                [[] , "FALLBACK"] call TAC_fnc_execSectorOrder;
+                [objNull, "FALLBACK", []] call TAC_fnc_execSectorOrder;
             } else {
-                if (count _pos >= 2) then {[_pos, "MAIN_EFFORT"] call TAC_fnc_execSectorOrder};
+                if (count _pos >= 2) then {[objNull, "MAIN_EFFORT", _pos] call TAC_fnc_execSectorOrder};
             };
         },
         {},

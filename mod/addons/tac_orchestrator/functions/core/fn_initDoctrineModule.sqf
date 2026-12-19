@@ -54,9 +54,14 @@ private _fn = switch (_doctrine) do {
     case "FIRES": {"TAC_fnc_doctrineFires"};
     case "QRF": {"TAC_fnc_doctrineQRF"};
     case "FALLBACK": {"TAC_fnc_doctrineFallback"};
+    case "DEFENSE_IN_DEPTH": {"TAC_fnc_doctrineDefenseInDepth"};
     default {"TAC_fnc_doctrineSecurity"};
 };
 
-{
-    [_x, _logic] spawn (missionNamespace getVariable _fn);
-} forEach _groups;
+if (_doctrine isEqualTo "DEFENSE_IN_DEPTH") then {
+    [_logic, _groups, _zone] call TAC_fnc_doctrineDefenseInDepth;
+} else {
+    {
+        [_x, _logic] spawn (missionNamespace getVariable _fn);
+    } forEach _groups;
+};

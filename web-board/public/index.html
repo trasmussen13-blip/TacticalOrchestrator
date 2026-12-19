@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAC-HQ // Zeus Command Board</title>
+  <link rel="stylesheet" href="unit-theme.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg-primary); color: var(--text-main); font-family: var(--font-ui); padding: 16px; }
+    header { display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:8px; padding:12px 18px; margin-bottom:16px; }
+    .header-left, #authBar { display:flex; align-items:center; gap:8px; }
+    .badge { font-family:var(--font-mono); font-size:.85rem; padding:4px 10px; border-radius:4px; background:var(--bg-card); border:1px solid var(--border-color); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+    .panel { background:var(--bg-panel); border:1px solid var(--border-color); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+    .panel h2 { font-size:1rem; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--border-color); padding-bottom:8px; }
+    .panel.qrf h2 { color:var(--accent-qrf); }
+    .panel.fires h2 { color:var(--accent-fires); }
+    .panel.sectors h2 { color:var(--accent-primary); }
+    .card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+    .card-header { display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:.9rem; }
+    select, input, button { background:var(--bg-primary); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:8px 10px; font-size:.9rem; }
+    button { cursor:pointer; font-weight:600; }
+    button:hover { opacity:.85; }
+    .btn-qrf { background:var(--accent-qrf); color:#000; border:none; }
+    .btn-fires { background:var(--accent-fires); color:#fff; border:none; }
+    .btn-attack { background:var(--accent-primary); color:#fff; border:none; }
+    .btn-fallback { background:#484f58; color:#fff; border:none; }
+    .row { display:flex; gap:8px; }
+    .row > * { flex:1; }
+    .empty { color:var(--text-muted); font-style:italic; font-size:.9rem; }
+    #toast { position:fixed; bottom:16px; right:16px; background:var(--accent-success); color:#000; padding:10px 16px; border-radius:6px; font-weight:600; display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left"><span class="unit-logo"></span><strong>TAC-HQ // COMMAND BOARD</strong><span id="timeBadge" class="badge">T+0s</span></div>
+    <div id="authBar">
+      <input id="pskInput" type="password" placeholder="Mission PSK" autocomplete="off">
+      <button id="connectButton" type="button">Connect</button>
+      <span id="statusBadge" class="badge">OFFLINE</span>
+    </div>
+  </header>
+  <main class="grid">
+    <section class="panel qrf"><h2>1. QRF Requests Queue</h2><div id="qrfList" class="empty">No active QRF requests.</div></section>
+    <section class="panel fires"><h2>2. Fire Support Queue</h2><div id="firesList" class="empty">No fire targets spotted.</div></section>
+    <section class="panel sectors"><h2>3. Active Doctrine Modules</h2><div id="moduleList" class="empty">Waiting for mission modules...</div></section>
+  </main>
+  <div id="toast">Command Queued</div>
+  <script>
+    let psk = localStorage.getItem('tac_psk') || '';
+    document.getElementById('pskInput').value = psk;
+    document.getElementById('connectButton').addEventListener('click', savePsk);
+
+    function savePsk() {
+      psk = document.getElementById('pskInput').value;
+      localStorage.setItem('tac_psk', psk);
+      pollState();
+    }
+
+    function escapeHtml(value) {
+      const span = document.createElement('span');
+      span.textContent = value == null ? '' : String(value);
+      return span.innerHTML;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2500);
+    }
+
+    async function sendCommand(payload) {
+      try {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-TAC-PSK': psk },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) showToast(`Order Queued: ${payload.type}`);
+        else showToast('Error: Unauthorized or Disconnected');
+      } catch (_) {
+        showToast('Error: Unauthorized or Disconnected');
+      }
+    }
+
+    async function pollState() {
+      try {
+        const res = await fetch('/api/state', { headers: { 'X-TAC-PSK': psk } });
+        const badge = document.getElementById('statusBadge');
+        if (!res.ok) {
+          badge.textContent = 'AUTH REQUIRED';
+          badge.style.color = 'var(--accent-fires)';
+          return;
+        }
+        badge.textContent = 'LINKED';
+        badge.style.color = 'var(--accent-success)';
+        const state = await res.json();
+        document.getElementById('timeBadge').textContent = `T+${state.missionTime || 0}s`;
+        renderBoard(state);
+      } catch (_) {
+        document.getElementById('statusBadge').textContent = 'OFFLINE';
+      }
+    }
+
+    function renderBoard(state) {
+      const qrfMods = (state.modules || []).filter(m => m.doctrine === 'QRF');
+      const fireMods = (state.modules || []).filter(m => m.doctrine === 'FIRES');
+
+      const qrfEl = document.getElementById('qrfList');
+      if (!state.qrfTargets || state.qrfTargets.length === 0) {
+        qrfEl.textContent = 'No active QRF requests.';
+      } else {
+        qrfEl.innerHTML = state.qrfTargets.map((req, idx) => `<div class="card">
+          <div class="card-header"><strong>GRID ${escapeHtml(req.grid)}</strong><span>${escapeHtml(req.age)}s ago (via ${escapeHtml(req.reporter)})</span></div>
+          <div class="row">
+            <select id="qrfMod_${idx}">
+              <option value="">Nearest Available QRF</option>
+              ${qrfMods.map(m => `<option value="${escapeHtml(m.netId)}">QRF @ Grid ${escapeHtml(m.grid)} (${escapeHtml(m.aliveGroups)} grps)</option>`).join('')}
+            </select>
+            <button class="btn-qrf" type="button" data-command="qrf" data-index="${idx}">Commit QRF</button>
+          </div>
+        </div>`).join('');
+      }
+
+      const firesEl = document.getElementById('firesList');
+      if (!state.fireTargets || state.fireTargets.length === 0) {
+        firesEl.textContent = 'No fire targets spotted.';
+      } else {
+        firesEl.innerHTML = state.fireTargets.map((req, idx) => `<div class="card">
+          <div class="card-header"><strong>GRID ${escapeHtml(req.grid)} (${escapeHtml(req.units)} units)</strong><span>${escapeHtml(req.age)}s ago (${escapeHtml(req.spotter)})</span></div>
+          <div class="row">
+            <select id="fireMod_${idx}">
+              <option value="">All Available Fires</option>
+              ${fireMods.map(m => `<option value="${escapeHtml(m.netId)}">FIRES @ Grid ${escapeHtml(m.grid)}</option>`).join('')}
+            </select>
+            <select id="fireRds_${idx}"><option value="3">3 Rds</option><option value="6" selected>6 Rds</option><option value="12">12 Rds</option></select>
+            <button class="btn-fires" type="button" data-command="fires" data-index="${idx}">Fire Mission</button>
+          </div>
+        </div>`).join('');
+      }
+
+      const modEl = document.getElementById('moduleList');
+      if (!state.modules || state.modules.length === 0) {
+        modEl.textContent = 'No doctrine modules placed.';
+      } else {
+        modEl.innerHTML = state.modules.map(m => `<div class="card">
+          <div class="card-header"><strong>${escapeHtml(m.doctrine)} @ Grid ${escapeHtml(m.grid)}</strong><span>${escapeHtml(m.aliveGroups)}/${escapeHtml(m.totalGroups)} Groups</span></div>
+          ${['MAIN_EFFORT', 'DIVERSION'].includes(m.doctrine) ? `<button class="btn-attack" type="button" data-command="attack" data-netid="${escapeHtml(m.netId)}">Launch Attack</button>` : ''}
+          <button class="btn-fallback" type="button" data-command="fallback" data-netid="${escapeHtml(m.netId)}">Fallback</button>
+        </div>`).join('');
+      }
+
+      document.querySelectorAll('[data-command]').forEach(button => {
+        button.addEventListener('click', () => {
+          const command = button.dataset.command;
+          const idx = Number(button.dataset.index);
+          if (command === 'qrf') {
+            sendCommand({ type: 'EXEC_QRF', reqIdx: idx, moduleNetId: document.getElementById(`qrfMod_${idx}`).value });
+          } else if (command === 'fires') {
+            sendCommand({ type: 'EXEC_FIRES', reqIdx: idx, moduleNetId: document.getElementById(`fireMod_${idx}`).value, rounds: parseInt(document.getElementById(`fireRds_${idx}`).value, 10) });
+          } else if (command === 'attack') {
+            sendCommand({ type: 'EXEC_SECTOR', moduleNetId: button.dataset.netid, action: 'ATTACK', rallyPos: [0,0,0] });
+          } else if (command === 'fallback') {
+            sendCommand({ type: 'EXEC_SECTOR', moduleNetId: button.dataset.netid, action: 'FALLBACK', rallyPos: [0,0,0] });
+          }
+        });
+      });
+    }
+
+    setInterval(pollState, 1500);
+    pollState();
+  </script>
+</body>
+</html>

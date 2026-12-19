@@ -1,0 +1,24 @@
+:root {
+  --bg-primary: #0d1117;
+  --bg-panel: #161b22;
+  --bg-card: #1f2630;
+  --border-color: #30363d;
+  --text-main: #e6edf3;
+  --text-muted: #8b949e;
+  --accent-primary: #2f81f7;
+  --accent-qrf: #d29922;
+  --accent-fires: #f85149;
+  --accent-success: #3fb950;
+  --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+}
+
+.unit-logo {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background-image: url('unit-logo.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
