@@ -15,9 +15,8 @@ while {{alive _x} count units _group > 0} do {
     if (count _targets > 0) then {
         private _enemy = _targets select 0;
         private _enemyPos = getPosATL (leader _enemy);
-        private _standoff = _leader getPos [350, _leader getDir _enemyPos];
-        private _wp = _group addWaypoint [_standoff, 10];
-        _wp setWaypointType "MOVE";
+        private _standoff = _enemyPos getPos [350, _enemyPos getDir _leader];
+        [_group, _standoff, 10, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
         _group setCombatMode "RED";
         {
             if (alive _x && random 1 < 0.5) then {_x doSuppressiveFire (leader _enemy)};

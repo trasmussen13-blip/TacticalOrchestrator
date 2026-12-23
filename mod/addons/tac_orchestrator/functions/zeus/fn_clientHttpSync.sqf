@@ -90,20 +90,27 @@ if (!hasInterface) exitWith {};
                     switch (_type) do {
                         case "EXEC_QRF": {
                             private _requestIndex = _x getOrDefault ["reqIdx", -1];
+                            if (!(_requestIndex isEqualType 0)) then {_requestIndex = -1};
                             private _moduleNetId = _x getOrDefault ["moduleNetId", ""];
+                            if (!(_moduleNetId isEqualType "")) then {_moduleNetId = ""};
                             private _module = objectFromNetId _moduleNetId;
                             [_requestIndex, _module, [0,0,0]] remoteExec ["TAC_fnc_execQRFOrder", 2];
                         };
                         case "EXEC_FIRES": {
                             private _requestIndex = _x getOrDefault ["reqIdx", -1];
+                            if (!(_requestIndex isEqualType 0)) then {_requestIndex = -1};
                             private _moduleNetId = _x getOrDefault ["moduleNetId", ""];
+                            if (!(_moduleNetId isEqualType "")) then {_moduleNetId = ""};
                             private _rounds = _x getOrDefault ["rounds", 6];
+                            if (!(_rounds isEqualType 0)) then {_rounds = 6};
                             private _module = objectFromNetId _moduleNetId;
                             [_requestIndex, _module, _rounds] remoteExec ["TAC_fnc_execFiresOrder", 2];
                         };
                         case "EXEC_SECTOR": {
                             private _moduleNetId = _x getOrDefault ["moduleNetId", ""];
+                            if (!(_moduleNetId isEqualType "")) then {_moduleNetId = ""};
                             private _action = _x getOrDefault ["action", "NONE"];
+                            if (!(_action isEqualType "")) then {_action = "NONE"};
                             private _rallyPos = _x getOrDefault ["rallyPos", [0,0,0]];
                             private _module = objectFromNetId _moduleNetId;
                             [_module, _action, _rallyPos] remoteExec ["TAC_fnc_execSectorOrder", 2];

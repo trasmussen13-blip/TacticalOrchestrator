@@ -9,6 +9,7 @@ Thumbs.db
 *.so
 *.pdb
 /web-board/node_modules/
+/@TacticalOrchestrator/web-board/node_modules/
 npm-debug.log*
 .env
 .vscode/

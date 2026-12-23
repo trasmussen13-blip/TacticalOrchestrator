@@ -10,6 +10,7 @@ const PORT = Number(process.env.TAC_PORT || 3000);
 let activePsk = process.env.TAC_PSK || null;
 let latestState = { missionTime: 0, qrfTargets: [], fireTargets: [], modules: [] };
 let commandQueue = [];
+const MAX_PENDING_COMMANDS = 100;
 
 function isLoopbackAddress(address) {
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
@@ -75,6 +76,17 @@ app.post('/api/command', verifyPsk, (req, res) => {
     if (!['ATTACK', 'FALLBACK'].includes(command.action)) {
       return res.status(400).json({ error: 'Invalid sector action' });
     }
+    if (command.action === 'ATTACK') {
+      if (!Array.isArray(command.rallyPos) || command.rallyPos.length < 2 ||
+          !Number.isFinite(command.rallyPos[0]) || !Number.isFinite(command.rallyPos[1])) {
+        if (!Array.isArray(command.rallyPos) || command.rallyPos.length !== 0) {
+          return res.status(400).json({ error: 'Invalid rally position' });
+        }
+      }
+    }
+  }
+  if (commandQueue.length >= MAX_PENDING_COMMANDS) {
+    return res.status(429).json({ error: 'Command queue is full' });
   }
   commandQueue.push(command);
   res.json({ status: 'QUEUED', pending: commandQueue.length });

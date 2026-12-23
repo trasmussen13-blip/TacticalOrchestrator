@@ -24,11 +24,15 @@ if (_order isEqualTo "FALLBACK") exitWith {
     true
 };
 
-if (count _targetPos < 2) exitWith {false};
-if (count _targetPos < 2 && !isNull _module) then {
-    _targetPos = getPosATL _module;
+private _targetPosValid = _targetPos isEqualType [] && {count _targetPos >= 2};
+if (_targetPosValid) then {
+    _targetPosValid = (_targetPos select 0 isEqualType 0) && {_targetPos select 1 isEqualType 0};
 };
-if (count _targetPos < 2) exitWith {false};
+if (!_targetPosValid && !isNull _module) then {
+    _targetPos = getPosATL _module;
+    _targetPosValid = count _targetPos >= 2;
+};
+if (!_targetPosValid) exitWith {false};
 
 private _modules = (missionNamespace getVariable ["TAC_RegisteredModules", []]) select {
     !isNull _x && {_x getVariable ["TAC_ModuleDoctrine", ""] isEqualTo "MAIN_EFFORT"}

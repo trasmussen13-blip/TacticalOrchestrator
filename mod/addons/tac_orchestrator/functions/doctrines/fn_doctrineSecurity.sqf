@@ -11,8 +11,7 @@ while {{alive _x} count units _group > 0} do {
     private _leader = leader _group;
     if (!isNull _zone && {!(_leader inArea _zone)} && {!(_group getVariable ["TAC_ForceMove", false])}) then {
         private _wpPos = getPosATL _zone;
-        private _waypoint = _group addWaypoint [_wpPos, 10];
-        _waypoint setWaypointType "MOVE";
+        [_group, _wpPos, 10, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
     };
     sleep 6;
 };

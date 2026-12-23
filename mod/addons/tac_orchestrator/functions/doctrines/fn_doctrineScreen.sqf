@@ -38,13 +38,14 @@ while {{alive _x} count units _group > 0} do {
             [_group, _contact select 0, true, true, "SCREEN"] call TAC_fnc_registerIntelTarget;
         };
         private _smokePos = getPosATL _leader;
-        "SmokeShell" createVehicle _smokePos;
-        _group setVariable ["TAC_ForceMove", true, true];
         private _rear = _leader getPos [350, _heading + 180];
-        private _wp = _group addWaypoint [_rear, 20];
-        _wp setWaypointType "MOVE";
-        sleep 25;
-        _group setVariable ["TAC_ForceMove", false, true];
+        private _waypoint = [_group, _rear, 20, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+        if !(_waypoint isEqualTo []) then {
+            "SmokeShell" createVehicle _smokePos;
+            _group setVariable ["TAC_ForceMove", true, true];
+            sleep 25;
+            _group setVariable ["TAC_ForceMove", false, true];
+        };
     };
 
     private _side = _heading + (if (_sideLeg > 0) then {90} else {-90});
@@ -52,11 +53,12 @@ while {{alive _x} count units _group > 0} do {
     if (!isNull _zone && {!(_destination inArea _zone)} && {_leader distance2D _start > 900}) then {
         _destination = _start getPos [300, _heading];
     };
-    private _wp = _group addWaypoint [_destination, 15];
-    _wp setWaypointType "MOVE";
-    _group setBehaviour "AWARE";
-    _group setCombatMode "YELLOW";
-    _group setSpeedMode "LIMITED";
-    _sideLeg = _sideLeg * -1;
+    private _waypoint = [_group, _destination, 15, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+    if !(_waypoint isEqualTo []) then {
+        _group setBehaviour "AWARE";
+        _group setCombatMode "YELLOW";
+        _group setSpeedMode "LIMITED";
+        _sideLeg = _sideLeg * -1;
+    };
     sleep 15;
 };

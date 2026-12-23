@@ -32,7 +32,11 @@ _retreatDir = _retreatDir mod 360;
 private _threatDir = (_retreatDir + 180) mod 360;
 private _lateralDir = (_retreatDir + 90) mod 360;
 
-private _zoneCenter = if (!isNull _zoneTrigger) then {getPosATL _zoneTrigger} else {getPosATL _logic};
+private _zoneCenter = if (!isNull _zoneTrigger) then {
+    getPosATL _zoneTrigger
+} else {
+    _logic getVariable ["TAC_AssignedPoint", getPosATL _logic]
+};
 private _depthRadius = 400;
 private _widthRadius = 400;
 if (!isNull _zoneTrigger) then {
@@ -93,14 +97,6 @@ for "_lineIndex" from 0 to (_numHolds - 1) do {
     } forEach _lineGroups;
 };
 
-private _clearWaypoints = {
-    params [["_group", grpNull, [grpNull]]];
-    if (isNull _group) exitWith {};
-    while {count waypoints _group > 0} do {
-        deleteWaypoint [_group, 0];
-    };
-};
-
 {
     _x params ["_group", "_lineIndex", "_deployPos", "_stayInPlace"];
     if (isNull _group) then {continue};
@@ -117,22 +113,19 @@ private _clearWaypoints = {
     _group setBehaviour "AWARE";
     _group setCombatMode "YELLOW";
 
-    [_group] call _clearWaypoints;
     if (!_stayInPlace) then {
-        private _waypoint = _group addWaypoint [_deployPos, 15];
-        _waypoint setWaypointType "MOVE";
-        _waypoint setWaypointSpeed "NORMAL";
+        private _waypoint = [_group, _deployPos, 15, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+        if !(_waypoint isEqualTo []) then {_waypoint setWaypointSpeed "NORMAL"};
     } else {
-        private _waypoint = _group addWaypoint [getPosATL (leader _group), 5];
-        _waypoint setWaypointType "HOLD";
+        [_group, getPosATL (leader _group), 5, "HOLD"] call TAC_fnc_addDoctrineWaypoint;
     };
     {
         if (alive _x) then {_x setDir _threatDir};
     } forEach (units _group);
 } forEach _echelonAssignments;
 
-[_logic, _echelonAssignments, _holdLineCenters, _retreatDir, _threatDir, _clearWaypoints] spawn {
-    params ["_logic", "_echelonAssignments", "_holdLineCenters", "_retreatDir", "_threatDir", "_clearWaypoints"];
+[_logic, _echelonAssignments, _holdLineCenters, _retreatDir, _threatDir] spawn {
+    params ["_logic", "_echelonAssignments", "_holdLineCenters", "_retreatDir", "_threatDir"];
     private _maxLineIndex = (count _holdLineCenters) - 1;
 
     while {!isNull _logic} do {
@@ -161,48 +154,49 @@ private _clearWaypoints = {
 
             if ((_overrun || _heavyLosses || _manualFallback) &&
                 {!(_group getVariable ["TAC_ForceMove", false])}) then {
-                _group setVariable ["TAC_DIDFallbackRequested", false, true];
                 private _nextLine = _currentLine + 1;
-                _group setVariable ["TAC_DIDLine", _nextLine, true];
-                _group setVariable ["TAC_DIDInitialCount", _aliveCount, true];
-                _group setVariable ["TAC_ForceMove", true, true];
-
-                if (count _closeEnemies > 0) then {
-                    [_group, _closeEnemies select 0, false, true, "DEFENSE IN DEPTH"] call TAC_fnc_registerIntelTarget;
-                };
-
-                {
-                    if (alive _x) then {
-                        if (!isNull objectParent _x) then {
-                            "SmokeShellVehicle" createVehicle (getPosATL vehicle _x);
-                        } else {
-                            "SmokeShell" createVehicle (getPosATL _x);
-                        };
-                    };
-                } forEach (units _group);
-
                 private _currentCenter = _holdLineCenters select _currentLine;
                 private _nextCenter = _holdLineCenters select _nextLine;
                 private _relativeOffset = _leaderPos vectorDiff _currentCenter;
                 private _fallbackPos = _nextCenter vectorAdd _relativeOffset;
+                private _activeWaypointType = _group getVariable ["TAC_DoctrineWaypointType", ""];
+                if (_activeWaypointType isEqualTo "HOLD" && {count waypoints _group > 0}) then {
+                    deleteWaypoint [_group, 0];
+                    _group setVariable ["TAC_DoctrineWaypointType", "", true];
+                };
 
-                {
-                    _x disableAI "AUTOCOMBAT";
-                    _x disableAI "SUPPRESSION";
-                } forEach (units _group);
-                _group setCombatMode "GREEN";
-                _group setSpeedMode "FULL";
-
-                [_group] call _clearWaypoints;
-                private _waypoint = _group addWaypoint [_fallbackPos, 20];
-                _waypoint setWaypointType "MOVE";
-                _waypoint setWaypointStatements [
-                    "true",
-                    format [
-                        "private _group = group this; _group setVariable ['TAC_ForceMove', false, true]; { _x enableAI 'AUTOCOMBAT'; _x enableAI 'SUPPRESSION'; _x setDir %1; } forEach (units _group); _group setCombatMode 'YELLOW'; _group setSpeedMode 'NORMAL';",
-                        _threatDir
-                    ]
+                private _completionCode = format [
+                    "private _group = group this; _group setVariable ['TAC_ForceMove', false, true]; { _x enableAI 'AUTOCOMBAT'; _x enableAI 'SUPPRESSION'; _x setDir %1; } forEach (units _group); _group setCombatMode 'YELLOW'; _group setSpeedMode 'NORMAL';",
+                    _threatDir
                 ];
+                private _waypoint = [_group, _fallbackPos, 20, "MOVE", _completionCode] call TAC_fnc_addDoctrineWaypoint;
+                if !(_waypoint isEqualTo []) then {
+                    _group setVariable ["TAC_DIDFallbackRequested", false, true];
+                    _group setVariable ["TAC_DIDLine", _nextLine, true];
+                    _group setVariable ["TAC_DIDInitialCount", _aliveCount, true];
+                    _group setVariable ["TAC_ForceMove", true, true];
+
+                    if (count _closeEnemies > 0) then {
+                        [_group, _closeEnemies select 0, false, true, "DEFENSE IN DEPTH"] call TAC_fnc_registerIntelTarget;
+                    };
+
+                    {
+                        if (alive _x) then {
+                            if (!isNull objectParent _x) then {
+                                "SmokeShellVehicle" createVehicle (getPosATL vehicle _x);
+                            } else {
+                                "SmokeShell" createVehicle (getPosATL _x);
+                            };
+                        };
+                    } forEach (units _group);
+
+                    {
+                        _x disableAI "AUTOCOMBAT";
+                        _x disableAI "SUPPRESSION";
+                    } forEach (units _group);
+                    _group setCombatMode "GREEN";
+                    _group setSpeedMode "FULL";
+                };
             };
         } forEach _echelonAssignments;
 

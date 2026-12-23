@@ -13,15 +13,19 @@ private _qrfModules = (missionNamespace getVariable ["TAC_RegisteredModules", []
 };
 private _qrfModuleNames = _qrfModules apply {format ["QRF Module %1", _forEachIndex + 1]};
 
+if (_qrfNames isEqualTo []) then {_qrfNames = ["No active QRF requests"];};
+if (_qrfModuleNames isEqualTo []) then {_qrfModuleNames = ["No QRF modules"];};
+if (_fireNames isEqualTo []) then {_fireNames = ["No fire support targets"];};
+
 if (!isNil "zen_dialog_fnc_create") then {
     [
         "Tactical Command Board",
         [
-            ["COMBO", "QRF request", [_qrfNames, _qrfNames], 0],
-            ["COMBO", "QRF module", [_qrfModuleNames, _qrfModuleNames], 0],
-            ["COMBO", "Fire support target", [_fireNames, _fireNames], 0],
+            ["COMBO", "QRF request", [_qrfNames, _qrfNames, 0]],
+            ["COMBO", "QRF module", [_qrfModuleNames, _qrfModuleNames, 0]],
+            ["COMBO", "Fire support target", [_fireNames, _fireNames, 0]],
             ["EDIT", "Fire rounds", ["6"]],
-            ["COMBO", "Sector action", [["MAIN_EFFORT", "FALLBACK"], ["MAIN_EFFORT", "FALLBACK"]], 0],
+            ["COMBO", "Sector action", [["MAIN_EFFORT", "FALLBACK"], ["MAIN_EFFORT", "FALLBACK"], 0]],
             ["EDIT", "Sector target grid / 0,0", [""]]
         ],
         {
@@ -35,7 +39,9 @@ if (!isNil "zen_dialog_fnc_create") then {
                     !isNull _x && {_x getVariable ["TAC_ModuleDoctrine", ""] isEqualTo "QRF"}
                 };
                 private _moduleIndex = _qrfModuleNames find _qrfModuleName;
-                if (_moduleIndex >= 0) then {[_qrfIndex, _moduleIndex] call TAC_fnc_execQRFOrder};
+                if (_moduleIndex >= 0 && {_moduleIndex < count _modules}) then {
+                    [_qrfIndex, _moduleIndex] call TAC_fnc_execQRFOrder;
+                };
             };
             private _fireIndex = (missionNamespace getVariable ["TAC_FireSupportTargets", []]) findIf {
                 format ["Fires %1: %2", _forEachIndex + 1, mapGridPosition (_x select 1)] isEqualTo _fireName

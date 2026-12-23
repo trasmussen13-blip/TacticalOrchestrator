@@ -1,5 +1,6 @@
 params [["_targetIndex", 0, [0]], ["_module", objNull, [objNull, 0]], ["_unusedPos", [0,0,0], [[]]]];
 if (!isServer) exitWith {[_targetIndex, _module, _unusedPos] remoteExec ["TAC_fnc_execQRFOrder", 2]; false};
+if (!(_targetIndex isEqualType 0) || {_targetIndex < 0 || {_targetIndex != floor _targetIndex}}) exitWith {false};
 private _targets = missionNamespace getVariable ["TAC_QRFTargets", []];
 if (_targetIndex < 0 || _targetIndex >= count _targets) exitWith {false};
 private _modules = (missionNamespace getVariable ["TAC_RegisteredModules", []]) select {

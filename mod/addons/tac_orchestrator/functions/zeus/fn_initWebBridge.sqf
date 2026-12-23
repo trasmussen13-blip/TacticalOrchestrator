@@ -31,7 +31,6 @@ if (!_bridgeEnabled) exitWith {};
 {
     private _curatorUnit = getAssignedCuratorUnit _x;
     if (!isNull _curatorUnit && isPlayer _curatorUnit) then {
-        missionNamespace setVariable ["TAC_WebBridgePort", _port, owner _curatorUnit];
-        missionNamespace setVariable ["TAC_WebBridgePSK", _psk, owner _curatorUnit];
+        [_port, _psk] remoteExec ["TAC_fnc_clientSetWebBridgeConfig", owner _curatorUnit];
     };
 } forEach allCurators;

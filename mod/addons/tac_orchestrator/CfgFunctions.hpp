@@ -2,6 +2,7 @@ class CfgFunctions {
     class TAC {
         class core {
             file = "\tac_orchestrator\functions\core";
+            class addDoctrineWaypoint {};
             class initDoctrineModule {};
             class initMicroAI {};
             class registerIntelTarget {};
@@ -31,6 +32,7 @@ class CfgFunctions {
             class execSectorOrder {};
             class initWebBridge {};
             class clientHttpSync {};
+            class clientSetWebBridgeConfig {};
         };
     };
 };

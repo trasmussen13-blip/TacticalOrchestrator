@@ -38,13 +38,14 @@ while {{alive _x} count units _group > 0} do {
             private _backDir = _leader getDir _enemyPos;
             private _shift = if (_leg % 2 == 0) then {50} else {-50};
             private _pullback = _leader getPos [1000, _backDir + 180 + _shift];
-            _group setVariable ["TAC_ForceMove", true, true];
-            _group enableAttack false;
-            private _wp = _group addWaypoint [_pullback, 20];
-            _wp setWaypointType "MOVE";
-            sleep 20;
-            _group setVariable ["TAC_ForceMove", false, true];
-            _leg = _leg + 1;
+            private _waypoint = [_group, _pullback, 20, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+            if !(_waypoint isEqualTo []) then {
+                _group setVariable ["TAC_ForceMove", true, true];
+                _group enableAttack false;
+                sleep 20;
+                _group setVariable ["TAC_ForceMove", false, true];
+                _leg = _leg + 1;
+            };
         };
     };
 
@@ -59,19 +60,20 @@ while {{alive _x} count units _group > 0} do {
     };
 
     if (_engaged) then {
-        _group setVariable ["TAC_ForceMove", true, true];
-        {
-            private _unit = _x;
-            private _smoke = "SmokeShell" createVehicle (getPosATL _unit);
-        } forEach (units _group select {alive _x && random 1 < 0.25});
-        _group enableAttack false;
         private _shift = if (_leg % 2 == 0) then {45} else {-45};
         private _rear = _leader getPos [1000, (_leader getDir _start) + 180 + _shift];
-        private _wp = _group addWaypoint [_rear, 20];
-        _wp setWaypointType "MOVE";
-        sleep 25;
-        _group setVariable ["TAC_ForceMove", false, true];
-        _leg = _leg + 1;
+        private _waypoint = [_group, _rear, 20, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+        if !(_waypoint isEqualTo []) then {
+            _group setVariable ["TAC_ForceMove", true, true];
+            {
+                private _unit = _x;
+                private _smoke = "SmokeShell" createVehicle (getPosATL _unit);
+            } forEach (units _group select {alive _x && random 1 < 0.25});
+            _group enableAttack false;
+            sleep 25;
+            _group setVariable ["TAC_ForceMove", false, true];
+            _leg = _leg + 1;
+        };
     };
 
     private _arc = if (_leg % 2 == 0) then {25} else {-25};
@@ -80,11 +82,12 @@ while {{alive _x} count units _group > 0} do {
     if (!isNull _zone && {!(_destination inArea _zone)} && {_leader distance2D _start > 2000}) then {
         _destination = _start getPos [200, random 360];
     };
-    private _wp = _group addWaypoint [_destination, 10];
-    _wp setWaypointType "MOVE";
-    _group setSpeedMode "LIMITED";
-    _group setBehaviour "STEALTH";
-    _group setCombatMode "GREEN";
-    _leg = _leg + 1;
+    private _waypoint = [_group, _destination, 10, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+    if !(_waypoint isEqualTo []) then {
+        _group setSpeedMode "LIMITED";
+        _group setBehaviour "STEALTH";
+        _group setCombatMode "GREEN";
+        _leg = _leg + 1;
+    };
     sleep 12;
 };

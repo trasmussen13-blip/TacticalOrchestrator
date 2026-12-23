@@ -1,5 +1,7 @@
 params [["_logic", objNull, [objNull]], ["_synced", [], [[]]], ["_activated", true, [true]]];
 if (!isServer || isNull _logic || !_activated) exitWith {};
+if (_logic getVariable ["TAC_Initialized", false]) exitWith {};
+_logic setVariable ["TAC_Initialized", true, true];
 
 private _configuredDoctrine = getText (configFile >> "CfgVehicles" >> typeOf _logic >> "TAC_ModuleDoctrine");
 private _doctrine = _logic getVariable ["TAC_ModuleDoctrine", _configuredDoctrine];
@@ -17,8 +19,25 @@ private _groups = [];
     };
 } forEach _synced;
 
+private _zoneDoctrines = ["SECURITY", "GARRISON", "RECON", "SCREEN", "DEFENSE_IN_DEPTH"];
+if (isNull _zone && {_doctrine in _zoneDoctrines}) then {
+    private _configuredRadius = getNumber (configFile >> "CfgVehicles" >> typeOf _logic >> "TAC_ModuleZoneRadius");
+    private _radius = _logic getVariable ["TAC_ModuleZoneRadius", _configuredRadius];
+    if (!(_radius isEqualType 0) || {_radius <= 0}) then {_radius = 400};
+    _zone = createTrigger ["EmptyDetector", getPosATL _logic, true];
+    _zone setTriggerArea [_radius, _radius, 0, false];
+    _zone setVariable ["TAC_AutoZone", true, true];
+    _logic setVariable ["TAC_AutoZone", _zone, true];
+    _logic addEventHandler ["Deleted", {
+        params ["_logic"];
+        private _autoZone = _logic getVariable ["TAC_AutoZone", objNull];
+        if (!isNull _autoZone) then {deleteVehicle _autoZone};
+    }];
+};
+
 _logic setVariable ["TAC_ModuleDoctrine", _doctrine, true];
 _logic setVariable ["TAC_AssignedZone", _zone, true];
+_logic setVariable ["TAC_AssignedPoint", getPosATL _logic, true];
 _logic setVariable ["TAC_AssignedGroups", _groups, true];
 _logic setVariable ["TAC_LastAlertTime", -45, true];
 
@@ -41,6 +60,9 @@ missionNamespace setVariable ["TAC_RegisteredModules", _registered, true];
     _x setVariable ["TAC_MEActivated", false, true];
     _x setVariable ["TAC_METargetPos", [], true];
     _x setVariable ["TAC_FallbackTriggered", false, true];
+    if (_doctrine isEqualTo "FALLBACK") then {
+        _x setVariable ["TAC_FallbackInitialCount", count (units _x select {alive _x}), true];
+    };
     [_x] call TAC_fnc_initMicroAI;
 } forEach _groups;
 

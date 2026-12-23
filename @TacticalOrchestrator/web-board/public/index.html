@@ -119,7 +119,7 @@
               <option value="">Nearest Available QRF</option>
               ${qrfMods.map(m => `<option value="${escapeHtml(m.netId)}">QRF @ Grid ${escapeHtml(m.grid)} (${escapeHtml(m.aliveGroups)} grps)</option>`).join('')}
             </select>
-            <button class="btn-qrf" type="button" data-command="qrf" data-index="${idx}">Commit QRF</button>
+            <button class="btn-qrf" type="button" data-command="qrf" data-index="${req.id}">Commit QRF</button>
           </div>
         </div>`).join('');
       }
@@ -136,7 +136,7 @@
               ${fireMods.map(m => `<option value="${escapeHtml(m.netId)}">FIRES @ Grid ${escapeHtml(m.grid)}</option>`).join('')}
             </select>
             <select id="fireRds_${idx}"><option value="3">3 Rds</option><option value="6" selected>6 Rds</option><option value="12">12 Rds</option></select>
-            <button class="btn-fires" type="button" data-command="fires" data-index="${idx}">Fire Mission</button>
+            <button class="btn-fires" type="button" data-command="fires" data-index="${req.id}">Fire Mission</button>
           </div>
         </div>`).join('');
       }
@@ -161,7 +161,7 @@
           } else if (command === 'fires') {
             sendCommand({ type: 'EXEC_FIRES', reqIdx: idx, moduleNetId: document.getElementById(`fireMod_${idx}`).value, rounds: parseInt(document.getElementById(`fireRds_${idx}`).value, 10) });
           } else if (command === 'attack') {
-            sendCommand({ type: 'EXEC_SECTOR', moduleNetId: button.dataset.netid, action: 'ATTACK', rallyPos: [0,0,0] });
+            sendCommand({ type: 'EXEC_SECTOR', moduleNetId: button.dataset.netid, action: 'ATTACK', rallyPos: [] });
           } else if (command === 'fallback') {
             sendCommand({ type: 'EXEC_SECTOR', moduleNetId: button.dataset.netid, action: 'FALLBACK', rallyPos: [0,0,0] });
           }

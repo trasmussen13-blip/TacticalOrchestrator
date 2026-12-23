@@ -48,12 +48,13 @@ while {{alive _x} count units _group > 0} do {
     if (time >= _contactUntil) then {
         if (time >= _patrolUntil) then {
             private _patrolPos = _spawn getPos [random 100, random 360];
-            private _wp = _group addWaypoint [_patrolPos, 15];
-            _wp setWaypointType "MOVE";
-            _group setBehaviour "AWARE";
-            _group setCombatMode "YELLOW";
-            _group setSpeedMode "LIMITED";
-            _patrolUntil = time + 20;
+            private _waypoint = [_group, _patrolPos, 15, "MOVE"] call TAC_fnc_addDoctrineWaypoint;
+            if !(_waypoint isEqualTo []) then {
+                _group setBehaviour "AWARE";
+                _group setCombatMode "YELLOW";
+                _group setSpeedMode "LIMITED";
+                _patrolUntil = time + 20;
+            };
         };
     };
     sleep 3;
